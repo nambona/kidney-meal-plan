@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>신장 식단</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#E8F0F8;--ink:#17212B;--soft:#536274;--body:#3F4A57;--blue:#1557C4;--tint:#E6F0FF;--gray:#F2F5F9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',sans-serif;word-break:keep-all;overflow-x:clip}
+body.night{background:#26324A}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;padding:0}
+:focus-visible{outline:3px solid #1B64DA;outline-offset:2px}
+main{max-width:480px;margin:0 auto;padding-bottom:96px;min-height:100vh}
+main.white{background:#fff}
+h1{margin:0;font-size:27px;line-height:1.35;font-weight:600;letter-spacing:-.03em}
+h2{margin:0;font-size:17px;line-height:1.5;font-weight:700}
+p{margin:0}
+.card{background:#fff;border-radius:24px;padding:18px 20px}
+.stack{padding:0 16px 20px;display:flex;flex-direction:column;gap:12px}
+.soft{color:var(--soft)}.note a,#detail a{color:var(--blue)}.note{font-size:13px;line-height:1.55;color:var(--soft);margin:0 8px}
+.main-btn{width:100%;min-height:50px;border-radius:16px;background:var(--tint);color:var(--blue);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+main{flex:1;width:100%;max-width:none;min-height:0;margin:0;padding:0 max(0px,calc((100% - 480px)/2)) 20px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+</style>
+</head>
+<body>
+<style>
+.hero{position:relative;padding:28px 24px 24px}
+.night .hero{color:#fff}.night .hero .soft,.night #today>.stack>.note{color:#B9C5D9}
+.hero svg{position:absolute;right:24px;top:24px}
+.seg{display:inline-flex;background:#D9E4EF;border-radius:22px;padding:3px}
+.night .seg{background:#3A4760}
+.seg button{height:44px;border-radius:22px;padding:0 20px;font-size:15px;font-weight:500;background:none}
+.seg [aria-pressed=true]{background:#fff;color:var(--ink)}
+.night :focus-visible{outline-color:#fff}
+.night .card :focus-visible{outline-color:#1B64DA}
+.amts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.amts span{display:block;font-size:14px;color:var(--soft)}.amts b{display:block;font-size:20px;line-height:1.4}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px}
+.days button{border-radius:16px;padding:10px 2px;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;line-height:1.35}
+.days b{font-size:14px;color:var(--soft)}.days [aria-pressed=true]{background:var(--tint)}.days [aria-pressed=true] b{color:var(--blue)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar{height:8px;border-radius:4px;background:#E5EBF1;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:#1B64DA;border-radius:4px}.bar.over i{background:#B3261E}
+.tot{padding-top:12px}.tot b{font-size:18px}.over-t{color:#B3261E;font-weight:600}
+summary{min-height:44px;display:flex;align-items:center;color:var(--blue);font-size:14px;font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 0;text-align:end;font-weight:400}td:first-child,th:first-child{text-align:start}th{color:var(--soft);font-size:13px}
+.link{min-height:44px;background:none;color:var(--blue);font-size:14px;font-weight:600}
+</style>
+<main id="app">
+<section id="today">
+  <div class="hero">
+    <svg id="sky" aria-hidden="true" width="76" height="60" viewBox="0 0 76 60"></svg>
+    <div class="seg" role="group" aria-label="식사 고르기"><button id="t0">점심</button><button id="t1">저녁</button></div>
+    <div id="when" class="soft" style="margin-top:30px;font-size:15px;font-weight:500"></div>
+    <h1 id="menu" style="margin-top:2px"></h1>
+    <p id="side"></p>
+    <p id="prev" class="soft" style="margin-top:12px;font-size:14px"></p>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="amts" id="amts"></div>
+      <p id="basis" class="soft" style="font-size:13px;text-align:center;margin-top:12px"></p>
+      <button class="main-btn" id="swap" style="margin-top:12px">다른 메뉴 볼래요</button>
+      <button class="link" id="undo" style="width:100%" hidden>원래 메뉴로 돌리기</button>
+    </div>
+    <div class="card" id="sum"></div>
+    <div class="card" style="padding:14px 12px">
+      <div class="row" style="padding:0 8px"><h2>어제와 오늘, 그다음</h2><button class="link" id="openAll">30일 전체</button></div>
+      <div class="days" id="days" style="margin-top:0"></div>
+    </div>
+    <div class="card"><h2>채소는 데쳐서 드세요</h2><p style="font-size:15px;color:var(--body)">물에 2시간 이상 담갔다가 데치고, 그 물은 버려요. 볶음에 넣는 채소도 똑같아요.</p></div>
+    <p class="note">일반 기준으로 짠 식단이에요. 시작하기 전에 담당 의사나 영양사에게 확인받으세요. 수치는 재료 무게로 계산한 어림값이라 실제와 다를 수 있어요.</p>
+  </div>
+</section>
+
+<style>
+.back{display:flex;align-items:center;width:44px;height:44px;background:none}
+.step{width:48px;height:48px;border-radius:50%;background:var(--gray);font-size:24px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;margin-top:14px}.four span{display:block;font-size:14px;color:var(--soft)}.four b{font-size:17px}.four small{font-size:13px;color:var(--soft)}
+.plan{display:grid;grid-template-columns:44px 1fr;gap:4px 8px;width:100%;text-align:start;background:none;padding:12px 0;border-top:1px solid #E5EBF1;font-size:15px;line-height:1.5}
+.plan:first-child{border:0}.plan b{color:var(--soft)}.plan.now b{color:var(--blue)}
+</style>
+<section id="all" hidden>
+  <div style="padding:20px 24px 16px"><button class="back" data-back aria-label="오늘 식단으로 돌아가기"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8l8 8"/></svg></button><h1 style="margin-top:8px">30일 식단</h1><p class="soft">날짜를 누르면 재료 양이 나와요</p></div>
+  <div class="stack"><div class="card" id="plans" style="padding-block:6px"></div></div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:44px;border-radius:22px;background:var(--gray);color:#46515E;font-size:15px;font-weight:600;padding:0 17px}
+.chips [aria-pressed=true]{background:var(--ink);color:#fff}
+.food{display:flex;align-items:center;gap:14px;width:100%;padding:11px 0;background:none;text-align:start}
+.food i{flex:none;width:50px;height:50px;border-radius:50%;background:var(--gray);display:grid;place-items:center}
+.food div{flex:1}.food b{display:block;font-size:17px;font-weight:600;line-height:1.4}.food small{display:block;font-size:14px;line-height:1.4;color:#56616E}
+.tag{flex:none;padding:4px 12px;border-radius:16px;font-size:14px;font-weight:600}
+.ok{background:#E6F0FF;color:#1557C4}.care{background:#FFF0C7;color:#754800}.no{background:#FFE5E2;color:#B3261E}.na{background:#E9EDF2;color:#46515E}
+</style>
+<section id="find" hidden>
+  <div style="padding:36px 24px 10px">
+    <h1>이거 먹어도<br>괜찮을까요?</h1>
+    <div style="position:relative;margin:18px 0 14px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#56616E" stroke-width="2.4" stroke-linecap="round" style="position:absolute;left:18px;top:17px"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="q" type="search" autocomplete="off" aria-label="음식이나 재료 이름" placeholder="음식 이름을 입력하세요" style="width:100%;height:56px;border:0;border-radius:18px;padding:0 16px 0 50px;font-size:17px;font-weight:500;background:var(--gray)"></div>
+    <div class="chips" id="tabs"></div>
+  </div>
+  <div id="foods" style="padding:0 24px"></div>
+  <div id="dbList" style="padding:0 24px"></div>
+  <p id="none" style="padding:16px 24px;color:var(--body)" hidden>아직 자료가 없는 음식이에요. <b>안전하다는 뜻이 아니니</b> 먹기 전에 병원에 물어보세요.</p>
+</section>
+
+<section id="detail" hidden>
+  <div class="hero" style="padding-top:20px"><button class="back" data-back aria-label="음식 찾기로 돌아가기"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:static"><path d="M15 4l-8 8l8 8"/></svg></button>
+    <span id="dIcon"></span>
+    <div id="dName" class="soft" style="margin-top:12px;font-size:15px;font-weight:500"></div><h1 id="dTitle" style="margin-top:2px;padding-right:96px"></h1><p id="dWhy" style="padding-right:96px"></p></div>
+  <div class="stack">
+    <div class="card" id="dNum"></div>
+    <div class="card" id="dHow"></div>
+    <div style="padding:4px 8px"><h2 style="font-size:14px">근거</h2><p id="dSrc" class="soft" style="font-size:13px"></p></div>
+  </div>
+</section>
+
+<style>
+.field{display:flex;align-items:center;gap:8px;padding:4px 0}.field label{flex:1}.field span{width:26px;font-size:14px;color:var(--soft)}
+.field input{width:116px;height:46px;border:0;border-radius:14px;padding:0 12px;text-align:right;font-weight:600;background:var(--gray)}
+#conds [aria-pressed=true]{background:#1B64DA}
+#tips p{font-size:15px;line-height:1.6;color:var(--body);margin-top:10px}
+</style>
+<section id="me" hidden>
+  <div style="padding:28px 24px 14px"><h1 style="font-size:24px">병원에서 들은 값을 알려주세요</h1></div>
+  <div class="stack">
+    <div class="card" style="background:#FFE5E2;color:#8F1D16"><b>바로 응급실로 가세요</b><p style="font-size:15px">근육에 힘이 빠지거나, 심장이 불규칙하게 뛰거나, 숨이 찰 때</p></div>
+    <div class="card">
+      <div class="field"><label for="kg"><b>체중</b></label><input id="kg" data-k="kg" type="number" inputmode="decimal" min="1" placeholder="입력"><span>kg</span></div>
+      <p id="kgNote" class="soft" style="font-size:14px;margin-top:6px"></p>
+    </div>
+    <div class="card"><h2>하루 제한량</h2><p class="soft" style="font-size:14px;margin-bottom:6px">모르면 비워두세요. 앱이 임의로 정하지 않아요.</p>
+      <div class="field"><label for="lp">단백질</label><input id="lp" data-k="lp" type="number" inputmode="decimal" min="1" placeholder="병원 값"><span>g</span></div>
+      <div class="field"><label for="lk">칼륨</label><input id="lk" data-k="lk" type="number" inputmode="decimal" min="1" placeholder="병원 값"><span>mg</span></div>
+      <div class="field"><label for="li">인</label><input id="li" data-k="li" type="number" inputmode="decimal" min="1" placeholder="병원 값"><span>mg</span></div>
+      <div class="field"><label for="lw">수분</label><input id="lw" data-k="lw" type="number" inputmode="decimal" min="1" placeholder="병원 값"><span>ml</span></div>
+      <p class="soft" style="font-size:13px;margin-top:6px">단백질은 고기·생선 양을 바꾸고, 칼륨과 인은 오늘 식단 합계와 비교해요. 수분은 기록만 해요.</p>
+    </div>
+    <div class="card"><h2 style="margin-bottom:10px">함께 있는 질환</h2><div class="chips" id="conds"></div><div id="tips"></div></div>
+    <div class="card"><div class="field"><label for="start"><b>식단 시작한 날</b></label><input id="start" type="date" style="width:170px"></div></div>
+    <p class="note" id="saveNote">입력한 값은 이 기기의 브라우저에만 저장돼요.</p>
+    <button class="link" id="wipe">입력한 값 모두 지우기</button>
+  </div>
+</section>
+</main>
+<style>
+nav{flex:none;background:#fff;border-top:1px solid #E5EBF1}
+nav div{max-width:480px;margin:0 auto;display:flex;padding:6px 12px 12px}
+nav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:500;line-height:1.4;color:#56616E;background:none}
+nav [aria-current]{color:#1B64DA;font-weight:700}
+</style>
+<nav aria-label="메뉴"><div>
+<button data-go="today"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 11C5.5 4 18.5 4 18.5 11Z"/><path d="M2.5 12.5H21.5C21.5 18 17.5 21 12 21S2.5 18 2.5 12.5Z"/></svg>오늘 식단</button>
+<button data-go="find"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>음식 찾기</button>
+<button data-go="me"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.500C5 16 8 14.500 12 14.500S19 16 19.500 20.500"/></svg>내 설정</button>
+</div></nav>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+// 30일 식단: [메뉴, 반찬, 단백질 재료, 탄수화물(기본 rice)]
+const LUNCH = [
+['닭안심 양배추 덮밥','오이초무침','닭안심'],['소고기 콩나물 비빔밥','무생채','소고기'],['돼지안심 양파볶음','콩나물무침, 오이무침','돼지안심'],['계란 채소볶음밥','양배추 초절임','계란'],['소고기 잡채덮밥','오이초무침','소고기','half'],
+['두부 채소덮밥','숙주나물','두부'],['닭고기 비빔국수','오이채','닭고기','소면'],['저염 소불고기','숙주나물, 오이무침','소고기'],['닭안심 카레향 볶음','양배추찜, 오이초무침','닭안심'],['새우 채소볶음밥','양파초절임','새우'],
+['계란말이','고사리나물, 무생채','계란'],['돼지고기 가지덮밥','오이초무침','돼지고기'],['소고기 쌀국수볶음','숙주나물','소고기','쌀국수'],['두부 비빔밥','배추나물','두부'],['저염 닭고기 간장볶음','콩나물무침, 오이무침','닭고기'],
+['소고기 양배추쌈밥','무생채','소고기'],['돼지고기 콩나물덮밥','오이초무침','돼지고기'],['두부 양배추볶음','숙주나물, 무나물','두부'],['닭고기 마늘오일 파스타','양배추 초절임','닭고기','파스타면'],['소고기 피망볶음','콩나물무침, 가지볶음','소고기'],
+['계란 콩나물 비빔밥','오이초무침','계란'],['닭고기 가지볶음','숙주나물, 양파초절임','닭고기'],['새우 양배추덮밥','오이무침','새우'],['돼지고기 잡채덮밥','무생채','돼지고기','half'],['두부 채소볶음밥','오이초무침','두부'],
+['소고기 숙주볶음','배추찜, 양파초절임','소고기'],['닭고기 비빔밥','양배추 초절임','닭고기'],['돼지고기 비빔쌀국수','숙주나물','돼지고기','쌀국수'],['소고기 채소볶음밥','오이초무침','소고기'],['닭안심 양파구이','콩나물무침, 무생채','닭안심']];
+const DINNER = [
+['대구구이','숙주나물, 가지볶음','대구'],['두부구이','양배추찜, 당근볶음','두부'],['가자미구이','고사리나물, 피망볶음','가자미'],['닭가슴살찜','가지나물, 숙주나물','닭가슴살'],['삼치구이','무나물, 콩나물무침','삼치'],
+['돼지안심 수육','배추찜, 양파초절임','돼지안심'],['동태전','가지볶음, 양배추나물','동태'],['갈치구이','무나물, 당근볶음','갈치'],['저염 두부조림','콩나물무침, 가지나물','두부'],['돼지안심 생강구이','배추나물, 피망볶음','돼지안심'],
+['대구찜','숙주나물, 당근볶음','대구'],['닭가슴살구이','양배추볶음, 콩나물무침','닭가슴살'],['연어구이','오이무침, 양파볶음','연어'],['저염 소고기 무조림','가지볶음, 양배추 초절임','소고기'],['무염 조기구이','배추찜, 양파볶음','조기'],
+['계란찜','가지나물, 숙주나물','계란'],['가자미찜','고사리나물, 당근볶음','가자미'],['닭안심 레몬구이','배추나물, 양파볶음','닭안심'],['무염 고등어구이','무나물, 오이무침','고등어'],['두부전','배추찜, 당근볶음','두부'],
+['돼지안심 채소찜','가지나물, 무생채','돼지안심'],['삼치 생강구이','양배추찜, 콩나물무침','삼치'],['소고기구이','배추나물, 당근볶음','소고기'],['저염 대구 양파조림','콩나물무침, 숙주나물','대구'],['닭가슴살 양배추말이','고사리나물, 양파초절임','닭가슴살'],
+['갈치구이','콩나물무침, 양파볶음','갈치'],['계란 양파덮밥','가지나물, 오이무침','계란'],['가자미구이','무나물, 피망볶음','가자미'],['두부찜','배추나물, 가지볶음','두부'],['연어찜','양배추볶음, 숙주나물','연어']];
+const MEALS = [LUNCH, DINNER], TIME = ['점심','저녁'];
+const TOP = {계란:'#FFD45E',두부:'#FFE9B8',소고기:'#D98B6A',돼지안심:'#F2A9A0',돼지고기:'#F2A9A0',새우:'#F7A98C',연어:'#F59B7C'};
+
+// 식약처 통합식품영양성분정보, 100g당 [단백질 g, 인 mg, 칼륨 mg, 나트륨 mg]
+const ING={"오이":[1.22,39.0,196.0,3.0],"숙주":[2.2,39.0,160.0,5.0],"콩나물":[4.32,66.0,122.0,3.0],"가지":[1.0,27.0,179.0,1.0],"고사리":[2.74,57.0,197.0,2.0],"당근":[0.97,39.0,266.0,16.0],"배추":[1.4,27.0,168.0,7.0],"양배추":[0.8,20.0,148.0,7.0],"양파":[0.9,25.0,126.0,2.0],"무":[0.74,24.0,195.0,12.0],"피망":[0.92,28.0,203.0,2.0],"소고기":[22.47,184.0,322.0,41.0],"돼지안심":[22.21,211.0,373.0,46.0],"돼지고기":[20.79,201.0,349.0,51.0],"닭가슴살":[22.97,251.0,371.0,45.0],"대구":[18.2,219.0,403.0,97.0],"가자미":[19.13,199.0,196.0,165.0],"갈치":[18.71,212.0,373.0,63.0],"삼치":[20.08,211.0,387.0,39.0],"동태":[15.9,200.0,238.0,210.0],"조기":[19.02,158.0,329.0,51.0],"고등어":[21.9,289.0,249.0,62.0],"연어":[18.58,228.0,294.0,33.0],"새우":[21.17,241.0,330.0,122.0],"계란":[12.91,173.0,127.0,139.0],"흰자":[11.46,15.0,140.0,174.0],"소면":[3.55,26.0,5.0,68.0],"쌀국수":[2.59,24.0,5.0,23.0],"파스타면":[3.8,8.0,29.0,7.0],"당면":[0.03,4.0,2.0,3.0],"간장":[5.92,121.0,657.0,7999.0],"쌀밥":[3.36,28.0,26.0,0.0],"두부":[11.53,185.0,189.5,280.5]};
+ING.닭안심=ING.닭고기=ING.닭가슴살;
+// 끼니별 채소 g (데친 것 기준, 오이는 생것)
+const VEGS=[["양배추50 오이50","콩나물50 무50","양파50 콩나물50 오이50","양파25 당근25 양배추50","양파25 당근25 오이50","양파25 당근25 숙주50","양파25 당근25 오이50","숙주50 오이50","양배추50 오이50","양파25 당근25 양파50","고사리50 무50","가지50 오이50","양파25 당근25 숙주50","양파25 당근25 배추50","콩나물50 오이50","양배추50 무50","콩나물50 오이50","양배추50 숙주50 무50","양파25 당근25 양배추50","피망50 콩나물50 가지50","콩나물50 오이50","가지50 숙주50 양파50","양배추50 오이50","양파25 당근25 무50","양파25 당근25 오이50","숙주50 배추50 양파50","양파25 당근25 양배추50","양파25 당근25 숙주50","양파25 당근25 오이50","양파50 콩나물50 무50"],["숙주50 가지50","양배추50 당근50","고사리50 피망50","가지50 숙주50","무50 콩나물50","배추50 양파50","가지50 양배추50","무50 당근50","콩나물50 가지50","배추50 피망50","숙주50 당근50","양배추50 콩나물50","오이50 양파50","무50 가지50 양배추50","양파25 당근25 배추50 양파50","가지50 숙주50","고사리50 당근50","배추50 양파50","양파25 당근25 무50 오이50","배추50 당근50","가지50 무50","양배추50 콩나물50","배추50 당근50","양파50 콩나물50 숙주50","양배추50 고사리50 양파50","콩나물50 양파50","양파50 가지50 오이50","무50 피망50","배추50 가지50","양배추50 숙주50"]];
+// 음식 찾기: [자료 이름, 기본 g, 칼륨, 인, 나트륨, 단백질] 100g당
+const NUM={"오이":["오이 개량종 생것",50,196.0,39.0,3.0,1.22],"숙주나물":["숙주나물 데친것",50,160.0,39.0,5.0,2.2],"콩나물":["콩나물 삶은것",50,122.0,66.0,3.0,4.32],"가지":["가지 데친것",50,179.0,27.0,1.0,1.0],"고사리":["고사리 데친것",50,197.0,57.0,2.0,2.74],"당근":["당근 뿌리 데친것",50,266.0,39.0,16.0,0.97],"배추":["배추 데친것",50,168.0,27.0,7.0,1.4],"돌나물":["돌나물 생것",50,198.0,19.0,0.0,1.19],"양배추":["양배추 삶은것",50,148.0,20.0,7.0,0.8],"양파":["양파 데친것",50,126.0,25.0,2.0,0.9],"무":["무 조선무 뿌리 데친것",50,195.0,24.0,12.0,0.74],"피망":["피망 초록색 데친것",50,203.0,28.0,2.0,0.92],"느타리버섯":["느타리버섯 데친것",50,220.0,107.0,3.0,3.26],"표고버섯":["표고버섯 전체 데친것",50,227.0,76.0,2.0,2.49],"팽이버섯":["팽이버섯 데친것",50,226.0,65.0,2.0,2.6],"새송이버섯":["큰느타리버섯(새송이버섯) 데친것",50,264.0,91.0,4.0,3.24],"양송이버섯":["양송이버섯 데친것",50,351.0,111.0,5.0,3.15],"말린 버섯":["표고버섯 전체 말린것",10,1885.0,448.0,12.0,21.37],"사과":["사과 생것",80,111.0,10.0,0.0,0.2],"배":["배 생것",100,124.0,13.0,0.0,0.29],"포도":["포도 캠벨얼리 생것",50,180.0,17.0,1.0,0.5],"딸기":["딸기 개량종 생것",70,179.0,28.0,1.0,0.75],"복숭아":["복숭아 백도 생것",50,216.0,24.0,0.0,0.59],"귤":["귤 온주밀감 생것",100,101.0,12.0,2.0,0.53],"감":["감 단감 생것",70,157.0,19.0,1.0,0.38],"소고기":["소고기 한우(1+등급) 우둔 생것",50,322.0,184.0,41.0,22.47],"돼지고기":["돼지고기 안심(안심살) 생것",50,373.0,211.0,46.0,22.21],"닭고기":["닭고기 가슴(껍질 제거) 생것",50,371.0,251.0,45.0,22.97],"생선":["대구류 대구 수컷,육 생것 대표 평균",50,403.0,219.0,97.0,18.2],"새우":["새우류 흰다리새우 육 생것 대표 평균",50,330.0,241.0,122.0,21.17],"계란":["달걀 생것",50,127.0,173.0,139.0,12.91],"콩":["콩(대두) 서리태 삶은것",30,672.0,297.0,3.0,19.02],"부추":["부추 호부추 데친것",50,381.0,42.0,1.0,2.37],"바나나":["바나나 생것",100,355.0,23.0,0.0,1.11],"토마토":["토마토 생것",100,250.0,29.0,2.0,1.03],"참외":["참외 씨 제거 생것",100,388.0,26.0,2.0,0.59],"멜론":["멜론 머스크 생것",100,374.0,19.0,13.0,1.5],"키위":["키위 그린 생것",80,284.0,33.0,2.0,0.93],"말린 과일":["곶감 말린것",30,567.0,69.0,1.0,1.76],"시금치":["시금치 데친것",50,565.0,73.0,29.0,4.02],"미나리":["미나리 물미나리 데친것",50,254.0,50.0,18.0,1.82],"아욱":["아욱 데친것",50,340.0,73.0,17.0,3.52],"감자":["감자 대지 찐것",100,402.0,36.0,2.0,2.11],"고구마":["고구마 점질(호박) 고구마 찐것",100,394.0,57.0,5.0,1.1],"단호박":["호박 단호박 찐것",100,435.0,48.0,0.0,1.72],"밤":["밤 옥광 삶은것",50,393.0,71.0,1.0,3.1],"우유":["우유",200,162.0,104.0,40.0,3.09],"견과류":["아몬드 볶은것",30,759.0,542.0,2.0,23.45],"현미":["멥쌀밥 새일미 현미",200,124.0,141.0,0.0,3.43],"건어물":["멸치 전체 말린것 대표 평균",10,1039.0,1564.0,1455.0,60.29],"자몽":["자몽(그레이프프루트) 생것",100,164.0,19.0,1.0,0.84],"스타프루트":["오렴자(카람볼라) 생것",100,140.0,10.0,1.0,0.7],"흰쌀밥":["쌀밥 (음식)",200,26.0,28.0,0.0,3.36],"잡곡밥":["잡곡밥 (음식)",200,157.0,111.0,3.0,5.3],"두부":["두부부침 (음식)",90,189.5,185.0,280.5,11.53],"팥":["팥죽 (음식)",250,114.0,42.0,127.0,3.17],"김치":["배추김치 (음식)",50,334.0,49.0,551.0,1.98],"장아찌":["오이지 (음식)",30,179.0,33.5,2210.0,0.78],"젓갈":["오징어젓 양념 (음식)",20,233.0,123.0,2151.0,10.1],"라면":["라면 (음식)",500,57.0,20.0,283.0,1.72],"찌개":["김치찌개 (음식)",300,160.0,53.0,491.0,3.77],"햄":["소시지볶음 (음식)",50,183.5,154.5,802.5,10.67]};
+
+const SRC = {
+A:'<a href="https://www.amc.seoul.kr/asan/mobile/healthinfo/mealtherapy/mealTherapyDetail.do?mtId=95">서울아산병원 저칼륨식</a>',
+B:'<a href="https://www.amc.seoul.kr/asan/mobile/healthinfo/mealtherapy/mealTherapyDetail.do?mtId=55">서울아산병원 만성신부전식</a>',
+K:'<a href="https://www.kdca.go.kr/bbs/kdca/49/307452/download.do">질병관리청 만성콩팥병 예방과 관리</a>',
+N:'<a href="https://ksn.or.kr/upload/general/ebook/1%EA%B6%8C%20%ED%88%AC%EC%84%9D%20%EC%A0%84%20%EB%8B%A8%EA%B3%84%EC%9D%98%20%EB%A7%8C%EC%84%B1%EC%BD%A9%ED%8C%A5%EB%B3%91%20%ED%99%98%EC%9E%90%EB%A5%BC%20%EC%9C%84%ED%95%9C%20%EC%98%81%EC%96%91-%EC%8B%9D%EC%83%9D%ED%99%9C%20%EA%B4%80%EB%A6%AC.pdf">대한신장학회 투석 전 만성콩팥병 영양-식생활 관리</a> (104·108쪽 칼륨 분류)',
+M:'<a href="https://koreascience.kr/article/JAKO201409841769555.pdf">혈액투석 환자 48명 연구, 2014</a> (버섯 섭취 횟수)',
+G:'일반 영양·의학 정보예요. 병원에 확인하세요.'};
+const VEG='물에 2시간 이상 담갔다가 데치고, 그 물은 버려요.', FRUIT='껍질을 벗기고 하루 한 번, 과일 한 가지만 드세요. 당뇨가 있으면 혈당도 확인하세요.', MEAT='한 끼 양은 오늘 식단에서 확인하세요. 국물 없이 굽거나 쪄서 싱겁게 드세요.';
+const WEEK=' 투석 환자 연구에서는 버섯을 모두 합쳐 일주일에 3번 이하로 권했어요.';
+const HK='칼륨이 많아요', KP='인과 칼륨이 많아요', NA='나트륨이 많아요';
+// [이름, 등급, 이유, 먹는 법, 출처, 그림, 색, 다른 이름]
+const FOODS = [
+['오이','ok','한 끼 50g까지','껍질을 벗기고 얇게 썰어 물에 담갔다가 헹궈요. 오이지와 피클은 피하세요.','G','slice','#4FA66A',''],
+['숙주나물','ok','데쳐서 드세요',VEG,'A','sprout','#E9C95A','숙주'],['콩나물','ok','데쳐서 드세요',VEG,'A','sprout','#E9C95A','콩나물무침'],['가지','ok','데쳐서 드세요',VEG,'A','leaf','#7A5AA6','가지나물'],['고사리','ok','데쳐서 드세요',VEG,'A','leaf','#8A6A4A','고사리나물'],['당근','care','데쳐도 칼륨이 있는 편이에요',VEG+' 다른 칼륨 많은 채소와 겹치지 않게 드세요.','A','leaf','#F08A3C',''],['배추','ok','데쳐서 드세요',VEG+' 김치는 피하세요.','A','leaf','#8CC47C','배추나물 알배추'],['돌나물','ok','데쳐서 드세요',VEG,'A','leaf','#5DAA6A','돗나물'],
+['양배추','ok','데치거나 쪄서 드세요',VEG,'G','leaf','#A5D08C',''],['양파','ok','데쳐서 드세요',VEG,'G','slice','#C9A2C8',''],['무','ok','데쳐서 드세요',VEG+' 국물은 남기세요.','G','slice','#B4C4D8','무나물 무생채'],['피망','ok','데쳐서 드세요',VEG,'G','leaf','#4FA66A','파프리카'],
+['사과','ok','하루 1/3개',FRUIT,'A','fruit','#F2665E',''],['배','ok','하루 1/4개',FRUIT,'A','fruit','#DDBB62',''],['포도','ok','하루 10알',FRUIT,'A','fruit','#7A5AA6','거봉'],['딸기','ok','하루 4~5알',FRUIT,'A','fruit','#EF5847',''],['복숭아','care','과일 중 칼륨이 있는 편이에요','껍질을 벗기고 1/4개만 드세요. 사과나 배가 더 나아요.','A','fruit','#F5A38C',''],['귤','ok','하루 1개',FRUIT,'A','fruit','#F59B32','감귤'],['감','ok','하루 1/3개',FRUIT+' 곶감은 피하세요.','A','fruit','#F08A3C','단감 홍시'],
+['흰쌀밥','ok','한 끼 200g쯤','잡곡을 섞지 않은 밥이에요. 당뇨가 있으면 끼니를 거르지 말고, 밥 양은 혈당을 보며 병원과 조절하세요.','A','bowl','#FFFFFF','쌀밥 백미 밥'],
+['소고기','care','단백질 양을 지켜요',MEAT,'K','meat','#D98B6A','쇠고기'],['돼지고기','care','단백질 양을 지켜요',MEAT,'K','meat','#F2A9A0','돼지안심'],['닭고기','care','단백질 양을 지켜요',MEAT,'K','meat','#F5BFA3','닭안심 닭가슴살'],['생선','care','단백질 양을 지켜요',MEAT+' 자반이나 말린 생선은 피하세요.','K','fish','#7FA8D0','대구 가자미 갈치 삼치 연어 고등어 조기 동태'],['새우','care','단백질 양을 지켜요',MEAT,'K','fish','#F59B7C',''],['계란','care','단백질 양을 지켜요',MEAT,'K','slice','#FFC93C','달걀'],['두부','care','단백질 양을 지켜요',MEAT+' 고기 대신 드세요.','K','block','#E3CF9E',''],
+['콩','care','칼륨과 단백질이 있어요','양을 줄이고, 밥에 섞지 마세요.','K','slice','#C99C6C','콩류 검은콩 서리태'],['부추','care','같은 자료에서 권장과 주의에 모두 나와요','조금만, 물에 담갔다가 데쳐서 드세요.','A','leaf','#3F9A5B',''],
+['팽이버섯','ok','데쳐서 드세요',VEG+' 갈색 팽이는 칼륨이 더 많으니 흰 팽이로 고르세요.'+WEEK,'NM','mushroom','#E8D9B5','팽이'],['표고버섯','ok','생것을 데쳐서 드세요',VEG+' 말린 표고는 칼륨이 훨씬 많아 따로 봐야 해요.'+WEEK,'NM','mushroom','#8A6A4A','표고 생표고'],['느타리버섯','care','칼륨이 중간쯤 있어요',VEG+' 다른 칼륨 많은 채소와 겹치지 않게 드세요.'+WEEK,'NM','mushroom','#8FA3BD','느타리'],
+['새송이버섯','na','수치만 있어요','새송이를 분류한 자료를 못 찾았어요. 데친 것의 칼륨은 주의 등급인 느타리버섯보다 조금 많아요. 먹기 전에 병원에 물어보세요.'+WEEK,'M','mushroom','#C9B08A','새송이 큰느타리버섯'],['말린 버섯','na','칼륨과 인이 생것보다 훨씬 많아요','말린 버섯을 분류한 자료를 못 찾았어요. 같은 무게면 칼륨이 생것의 6배가 넘어요. 버섯 가루도 마찬가지예요. 먹기 전에 병원에 물어보세요.','G','mushroom','#6A4A3A','말린버섯 건버섯 건표고버섯 말린표고버섯 말린느타리버섯 버섯가루'],
+['양송이버섯','no',HK,'팽이버섯이나 생표고버섯으로 바꿔보세요.','N','mushroom','#D9C2A8','양송이'],
+['바나나','no',HK,'사과나 배를 조금 드세요.','A','banana','#FFC93C',''],['토마토','no',HK,'주스와 소스도 피하세요.','A','fruit','#EF5847','방울토마토 케첩'],['참외','no',HK,'사과나 배를 조금 드세요.','A','fruit','#FFD45E',''],['멜론','no',HK,'사과나 배를 조금 드세요.','A','fruit','#A5D08C','메론'],['키위','no',HK,'사과나 배를 조금 드세요.','A','slice','#8AA84A','참다래'],['말린 과일','no',HK,'건포도와 곶감도 같아요.','A','fruit','#8A5A3C','건포도 곶감 대추 건과일'],['과일즙','no',HK,'과일은 즙 말고 조금만 그대로 드세요.','A','jar','#F59B32','과일주스 오렌지주스 주스'],['녹즙','no',HK,'건강식품이라도 피하세요.','A','jar','#3F9A5B','채소즙 야채주스'],
+['시금치','no',HK,'숙주나 배추로 바꿔보세요.','A','leaf','#3F9A5B',''],['미나리','no',HK,'숙주나 배추로 바꿔보세요.','A','leaf','#4FA66A',''],['아욱','no',HK,'숙주나 배추로 바꿔보세요.','A','leaf','#5DAA6A',''],['감자','no',HK,'튀김과 칩도 피하세요.','A','block','#E0BE7A','감자튀김 감자칩'],['고구마','no',HK,'흰쌀밥으로 바꿔보세요.','A','block','#B5607A',''],['단호박','no',HK,'늙은호박도 같아요.','A','slice','#F0A23C','호박 늙은호박 호박죽'],['밤','no',HK,'간식으로도 피하세요.','A','fruit','#8A5A3C','군밤'],
+['잡곡밥','no',KP,'흰쌀밥으로 드세요.','AB','bowl','#C99C6C','잡곡 보리밥 수수 귀리 오트밀'],['현미','no',KP,'흰쌀밥으로 드세요.','AB','bowl','#C99C6C','현미밥'],['흑미','no',KP,'흰쌀밥으로 드세요.','AB','bowl','#5A4A6A','검정쌀 흑미밥'],['팥','no',KP,'팥밥과 단팥도 같아요.','B','bowl','#8F3F3F','팥밥 팥죽 단팥'],
+['우유','no','인이 많아요','다른 유제품으로 바꿔도 인이 많아요.','B','jar','#B4C4D8','유제품'],['요구르트','no','인이 많아요','그릭요거트도 같아요.','B','jar','#F2A9A0','요거트 요플레'],['치즈','no','인이 많고 짜요','피자나 토스트에 든 것도 확인하세요.','B','block','#FFC93C','피자'],['견과류','no',KP,'한 줌 간식도 피하세요.','BK','fruit','#A87A4A','땅콩 아몬드 호두 캐슈넛'],
+['김치','no',NA,'오이초무침이나 양배추 초절임을 싱겁게 해서 드세요.','B','leaf','#E05A47','깍두기 배추김치 열무김치'],['장아찌','no',NA,'초무침을 싱겁게 해서 드세요.','B','jar','#8A6A4A','오이지 피클 단무지'],['젓갈','no',NA,'양념에 든 것도 확인하세요.','B','jar','#E07A5A','명란 새우젓'],['라면','no',NA,'국물을 남겨도 면과 스프에 나트륨이 많아요.','B','bowl','#F0A23C','컵라면 짬뽕'],['찌개','no',NA,'국물 없는 구이나 볶음으로 드세요.','B','bowl','#D9684A','국 국물 탕 된장찌개 김치찌개'],['건어물','no',NA,'생물 생선으로 드세요.','B','fish','#B59A7A','멸치 오징어채 북어 쥐포'],
+['햄','no','인 첨가물과 나트륨이 많아요','기름기 적은 생고기로 드세요.','G','meat','#EE8593','소시지 베이컨 스팸 어묵 맛살'],['콜라','no','인 첨가물이 들어 있어요','물도 병원에서 정한 양만큼만 드세요.','G','jar','#6A4A3A','탄산음료 제로콜라'],
+['저염소금','no','칼륨이 들어 있을 수 있어요','저염간장도 성분을 확인하세요. 일반 간장을 한 끼 1작은술만 쓰는 게 나아요.','A','jar','#8FA3BD','저염간장 소금대용 저나트륨소금'],
+['자몽','no','일부 약과 맞지 않아요','일부 혈압약, 면역억제제의 효과가 달라질 수 있어요. 드시는 약을 약사에게 확인하세요.','G','fruit','#F5806A','자몽주스'],['스타프루트','no','신장병에는 위험한 과일이에요','신경에 독성이 생길 수 있어 조금도 드시지 마세요. 칼륨 수치가 낮아 보여도 안전하지 않아요. 드셨다면 바로 병원에 연락하세요.','G','fruit','#E3C23C','카람볼라 오렴자'],['한약재 달인 물','no','신장에 부담을 줄 수 있어요','건강즙과 보약도 담당 의사에게 먼저 물어보세요.','G','jar','#6A4A3A','한약 보약 홍삼 즙 헛개']];
+const LV={ok:['무난','먹어도 무난해요'],care:['주의','양을 지켜서 드세요'],no:['피하기','피하는 게 좋아요'],na:['등급 없음','등급 근거를 못 찾았어요']};
+
+const SHAPE={
+mushroom:c=>`<path d="M15 19H25L26 32C26 36 14 36 14 32Z" fill="#F3E6D0"/><path d="M4 21C4 2 36 2 36 21Z" fill="${c}"/>`,
+slice:c=>`<circle cx="20" cy="20" r="15" fill="${c}"/><circle cx="20" cy="20" r="11" fill="#fff" fill-opacity=".72"/>`,
+fruit:c=>`<path d="M20 13C14 8 6 13 7 22C8 30 15 36 20 32C25 36 32 30 33 22C34 13 26 8 20 13Z" fill="${c}"/><path d="M20 12C20 7 23 4 28 4C28 9 24 12 20 12Z" fill="#5DAA6A"/>`,
+leaf:c=>`<path d="M20 4C33 12 32 26 20 33C8 26 7 12 20 4Z" fill="${c}"/><path d="M19 13h2v23h-2z" fill="#fff" fill-opacity=".65"/>`,
+sprout:c=>`<path d="M10 12C10 24 17 27 18 35L21 34C20 26 14 23 14 12ZM21 10C20 20 25 26 24 34L27 34C28 25 24 20 25 10Z" fill="#CFD9E3"/><circle cx="12" cy="10" r="4" fill="${c}"/><circle cx="23" cy="8" r="4" fill="${c}"/>`,
+bowl:c=>`<path d="M9 20C9 9 31 9 31 20Z" fill="${c}"/><path d="M5 20H35C35 29 29 34 20 34S5 29 5 20Z" fill="#7FA8E8"/>`,
+meat:c=>`<path d="M8 27C5 18 14 8 24 8C34 9 36 19 29 26C23 32 11 35 8 27Z" fill="${c}"/><path d="M14 25C13 19 18 14 24 14C28 14 28 19 24 22C20 25 15 28 14 25Z" fill="#fff" fill-opacity=".5"/>`,
+fish:c=>`<path d="M4 20C10 10 22 10 29 19L36 13V27L29 21C22 30 10 30 4 20Z" fill="${c}"/><circle cx="11" cy="19" r="1.600" fill="#17212B"/>`,
+block:c=>`<rect x="6" y="9" width="28" height="23" rx="5" fill="${c}"/><rect x="6" y="9" width="28" height="15" rx="5" fill="#fff" fill-opacity=".55"/>`,
+jar:c=>`<rect x="10" y="12" width="20" height="23" rx="5" fill="${c}"/><rect x="13" y="5" width="14" height="8" rx="3" fill="#7389A6"/>`,
+banana:c=>`<path d="M7 11C9 27 22 34 34 28C35 26 34 24 32 24C23 25 15 20 12 10Z" fill="${c}"/><path d="M7 11L12 10L11 6L8 7Z" fill="#8A6A2F"/>`};
+const icon=(s,c,n=34)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 40 40">${SHAPE[s](c)}</svg>`;
+
+// 저장 (이 기기 브라우저에만)
+const KEY='kidney-diet-v1';
+const pad=n=>String(n).padStart(2,'0'), now=()=>new Date(), iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fresh=()=>({start:iso(now()),swap:{},conds:{},kg:'',lp:'',lk:'',li:'',lw:''});
+let S=fresh();
+try{ S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')} }catch(e){}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)) }catch(e){ $('saveNote').textContent='이 브라우저에서는 저장이 안 돼요. 닫으면 입력한 값이 사라져요.' } };
+if(!/^\d{4}-\d{2}-\d{2}$/.test(S.start)) S.start=iso(now());
+save();
+
+const num=v=>{ const n=parseFloat(v); return n>0?n:0 };
+const dayNo=s=>{ const [y,m,d]=s.split('-').map(Number); return Date.UTC(y,m-1,d)/864e5 };
+const today=()=>dayNo(iso(now()))-dayNo(S.start);
+const mod=n=>((n%30)+30)%30;
+let sel=today(), t=now().getHours()>=15?1:0, view='today', tab='all', food=null;
+const pick=(d,k)=>{ const i=mod(d), o=S.swap[i+'-'+k]; return MEALS[k][Number.isInteger(o)?mod(o):i] };
+const label=d=>({'-1':'어제',0:'오늘',1:'내일',2:'모레',3:'글피'})[d-today()]||`${mod(d)+1}일째`;
+
+// 한 끼 고기·생선(생것) g: 하루 단백질에서 아침 12g, 밥·채소 16g을 뺀 나머지를 두 끼로 나눔
+function portion(){
+  const lp=num(S.lp), kg=num(S.kg);
+  if(!lp&&kg&&(kg<45||kg>85)) return {g:0,why:'이 체중은 단백질 양을 병원에서 확인하고 "내 설정"에 넣어주세요.'};
+  const p=lp||(kg||60)*.8, g=Math.round((p-28)/2/.2/10)*10;
+  if(g<20||g>100) return {g:0,why:'이 단백질 제한량은 한 끼 양을 영양사에게 확인하세요.'};
+  return {g,why:lp?`병원 제한량 ${lp}g 기준으로 어림한 양이에요`:kg?`체중 ${kg}kg 일반 기준으로 어림한 양이에요`:'체중 60kg 기준이에요. "내 설정"에서 바꿔주세요'};
+}
+function amount(m){
+  const {g}=portion(); if(!g) return '병원 확인';
+  if(m[2]==='두부') return Math.round(g*2.4/10)*10+'g';
+  if(m[2]==='계란'){ const w=Math.max(0,Math.round((g*.2-7)/3.6)); return w?`1개+흰자${w}`:'1개' }
+  return g+'g';
+}
+
+function parts(d,k){
+  const {g}=portion(); if(!g) return null;
+  const i=mod(d), m=pick(d,k), src=MEALS[k].indexOf(m), c=m[3], a=[];
+  if(!c) a.push(['쌀밥',200]); else if(c==='half') a.push(['쌀밥',100],['당면',80]); else a.push([c,230]);
+  if(m[2]==='두부') a.push(['두부',g*2.4*.74]); // 두부부침 자료라 생두부 무게의 74%로 환산
+  else if(m[2]==='계란'){ a.push(['계란',50]); const w=Math.max(0,Math.round((g*.2-7)/3.6)); if(w) a.push(['흰자',33*w]) }
+  else a.push([m[2],g]);
+  VEGS[k][src].split(' ').forEach(s=>{ const x=s.match(/^(\D+)([\d.]+)$/); a.push([x[1],+x[2]]) });
+  a.push(['간장',6]);
+  return a.map(([n,w])=>[n,w,...ING[n].map(v=>v*w/100)]);
+}
+const add=a=>[2,3,4,5].map(i=>a.reduce((s,x)=>s+x[i],0));
+let sumOpen=false;
+function drawSum(){
+  const L=parts(sel,0),D=parts(sel,1);
+  if(!L){ $('sum').innerHTML='<h2>점심·저녁 합계</h2><p style="font-size:15px;color:var(--body)">고기·생선 양이 정해지면 계산돼요.</p>'; return }
+  const l=add(L),d=add(D),cur=t?D:L;
+  const line=(n,i,u,lim)=>{ const v=Math.round(l[i]+d[i]),x=num(lim),pc=x?Math.round(v/x*100):0;
+    return `<div class="tot"><div class="row"><span>${n}</span><b>${v.toLocaleString()}${u}</b></div>${x?`<div class="bar${pc>100?' over':''}"><i style="width:${Math.min(100,pc)}%"></i></div><div class="soft${pc>100?' over-t':''}" style="font-size:13px">${pc>100?`점심·저녁만으로 제한량 ${x.toLocaleString()}${u}을 넘어요. 병원에 확인하세요`:`병원 제한량 ${x.toLocaleString()}${u}의 ${pc}%`}</div>`:''}</div>` };
+  $('sum').innerHTML=`<h2>점심·저녁 합계</h2><p class="soft" style="font-size:13px">아침, 간식, 과일은 빠져 있어요</p>${line('칼륨',2,'mg',S.lk)}${line('인',1,'mg',S.li)}${line('나트륨',3,'mg','')}${line('단백질',0,'g',S.lp)}${num(S.lk)&&num(S.li)?'':'<p class="soft" style="font-size:13px;margin-top:10px">병원 제한량을 "내 설정"에 넣으면 비교해드려요.</p>'}
+  <details id="more"${sumOpen?' open':''}><summary>${TIME[t]} 재료별로 보기</summary><table><tr><th>재료</th><th>칼륨 mg</th><th>인 mg</th></tr>${cur.map(x=>`<tr><td>${x[0]} ${Math.round(x[1])}g</td><td>${Math.round(x[4])}</td><td>${Math.round(x[3])}</td></tr>`).join('')}</table><p class="soft" style="font-size:13px;margin-top:8px">식약처 통합식품영양성분정보로 계산했어요. 두부는 두부부침, 간장은 재래간장 값이에요. 기름과 식초는 빠져 있어요.</p></details>`;
+  $('more').addEventListener('toggle',e=>sumOpen=e.target.open);
+}
+function drawToday(){
+  const m=pick(sel,t), p=portion(), c=m[3], k=mod(sel)+'-'+t;
+  $('t0').setAttribute('aria-pressed',t===0); $('t1').setAttribute('aria-pressed',t===1);
+  $('sky').innerHTML=t?'<path d="M46 6a22 22 0 1 0 20 32a19 19 0 0 1-20-32Z" fill="#F6DFA0"/><circle cx="64" cy="14" r="1.800" fill="#fff"/><circle cx="14" cy="18" r="1.500" fill="#fff"/>':'<circle cx="46" cy="24" r="19" fill="#FFCB57"/><path d="M18 54a12 12 0 0 1 1-24a17 17 0 0 1 32-3a14 14 0 0 1 6 27Z" fill="#fff" fill-opacity=".92"/>';
+  $('when').textContent=`${label(sel)} ${TIME[t]} · 30일 중 ${mod(sel)+1}일째`;
+  $('menu').textContent=m[0]; $('side').textContent=m[1];
+  $('prev').textContent=sel>0?`${sel===today()?'어제':'전날'} ${TIME[t]}은 ${pick(sel-1,t)[0]}`:'식단 첫날이에요';
+  const carb=!c?['흰쌀밥','200g']:c==='half'?['흰쌀밥','100g']:[c,'1인분'];
+  $('amts').innerHTML=[carb,[m[2],amount(m)],['간장','1작은술']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+  $('basis').textContent=p.why+(c&&c!=='half'?'. 면은 삶아서 여러 번 헹구세요':'');
+  $('undo').hidden=!(k in S.swap);
+  drawSum();
+  const from=today()>0?today()-1:today();
+  $('days').innerHTML=[0,1,2,3].map(i=>{ const d=from+i,x=pick(d,t); return `<button data-d="${d}" aria-pressed="${d===sel}"><b>${label(d)}</b>${icon('bowl',TOP[x[2]]||'#F3D9B0')}<span>${x[0]}</span></button>` }).join('');
+}
+function drawAll(){
+  const base=today()-mod(today());
+  $('plans').innerHTML=LUNCH.map((_,i)=>`<button class="plan${i===mod(today())?' now':''}" data-d="${base+i}"><b>${i+1}일</b><span>점심 ${pick(i,0)[0]}<br>저녁 ${pick(i,1)[0]}</span></button>`).join('');
+}
+let DB=[], dbErr=false;
+fetch('foods.json').then(r=>{ if(!r.ok) throw 0; return r.json() }).then(d=>{ DB=d; if(view==='find') drawFind() }).catch(()=>{ dbErr=true; if(view==='find') drawFind() });
+function drawDb(q){
+  if(!q||tab!=='all'){ $('dbList').innerHTML=''; return 0 }
+  if(dbErr){ $('dbList').innerHTML='<p class="soft" style="padding:12px 0">식약처 전체 자료를 불러오지 못했어요. 다시 열어주세요.</p>'; return 0 }
+  const r=[]; DB.forEach((x,i)=>{ const n=x[0].replace(/\s/g,''); const p=n.indexOf(q); if(p>=0) r.push([p>0,n.length,i]) });
+  r.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  $('dbList').innerHTML=r.length?`<h2 style="padding:18px 0 2px">식약처 자료에서 찾은 것</h2><p class="soft" style="font-size:14px">100g 수치예요. 등급은 없어요.${r.length>30?` ${r.length}개 중 30개만 보여요. 이름을 더 자세히 넣어보세요.`:''}</p>`+r.slice(0,30).map(([,,i])=>{ const x=DB[i],v=k=>x[k]===null?'자료 없음':Math.round(x[k])+'mg'; return `<button class="food" data-f="d${i}"><div><b style="font-size:16px">${esc(x[0])}</b><small>칼륨 ${v(2)} · 인 ${v(3)}</small></div></button>` }).join(''):'';
+  return r.length;
+}
+function drawFind(){
+  const q=$('q').value.replace(/\s/g,'');
+  $('tabs').innerHTML=[['all','전체'],['ok','무난'],['care','주의'],['no','피하기']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+  const hit=FOODS.map((f,i)=>({f,i})).filter(({f})=>(tab==='all'||f[1]===tab)&&(!q||(f[0]+' '+f[7]).split(' ').some((w,j,a)=>w.includes(q))||f[0].replace(/\s/g,'').includes(q)));
+  if(q) hit.sort((a,b)=>(b.f[0]===q)-(a.f[0]===q)||b.f[0].startsWith(q)-a.f[0].startsWith(q));
+  $('foods').innerHTML=hit.map(({f,i})=>`<button class="food" data-f="${i}"><i>${icon(f[5],f[6])}</i><div><b>${f[0]}</b><small>${f[2]}</small></div><span class="tag ${f[1]}">${LV[f[1]][0]}</span></button>`).join('');
+  $('none').hidden=hit.length+drawDb(q)>0;
+}
+let dn=null, dg=0; // 상세에서 보는 수치와 g
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function drawNum(){
+  if(!dn){ $('dNum').innerHTML='<h2>수치</h2><p style="font-size:15px;color:var(--body)">받은 식약처 자료에 맞는 항목이 없어요. <b>수치가 없다고 적게 들었다는 뜻은 아니에요.</b></p>'; return }
+  const f=v=>v===null?'<small>자료 없음</small>':`<b>${(v*dg/100<10&&v?(v*dg/100).toFixed(1):Math.round(v*dg/100).toLocaleString())}`;
+  $('dNum').innerHTML=`<div class="row"><button class="step" id="less" aria-label="10g 줄이기">−</button><b aria-live="polite" style="font-size:30px;line-height:1.3">${dg}g</b><button class="step" id="more10" aria-label="10g 늘리기">+</button></div>${typeof food==='number'&&!['no','na'].includes(FOODS[food][1])&&dg>dn[1]?'<p style="font-size:15px;font-weight:600;text-align:center;color:#754800;background:#FFF0C7;border-radius:14px;padding:8px;margin-top:10px">권하는 양보다 많아요</p>':''}<div class="four">${[['칼륨',2,'mg'],['인',3,'mg'],['나트륨',4,'mg'],['단백질',5,'g']].map(([n,i,u])=>`<div><span>${n}</span>${f(dn[i])}${dn[i]===null?'':u+'</b>'}</div>`).join('')}</div>${num(S.lk)&&dn[2]!==null?`<p class="soft" style="font-size:14px;text-align:center;margin-top:12px">칼륨은 하루 제한량의 ${Math.round(dn[2]*dg/num(S.lk))}%예요</p>`:''}<p class="soft" style="font-size:13px;text-align:center;margin-top:12px">자료 이름: ${esc(dn[0])}</p>`;
+}
+const DBSRC='수치: 식품의약품안전처 <a href="https://www.data.go.kr/data/15100070/standard.do">전국통합식품영양성분정보</a> (원재료성 식품·음식)';
+function drawDetail(){
+  const risk=typeof food==='string'&&(/오렴자|카람볼라/.test(DB[+food.slice(1)][0])?'스타프루트':/자몽/.test(DB[+food.slice(1)][0])?'자몽':'');
+  if(risk) food=FOODS.findIndex(f=>f[0]===risk);
+  const db=typeof food==='string', f=db?null:FOODS[food];
+  if(db){ const x=DB[+food.slice(1)]; dn=[x[0]+(x[1]?' (음식)':''),100,...x.slice(2)];
+    $('dIcon').innerHTML=''; $('dName').textContent=x[0]; $('dTitle').textContent='수치만 있어요'; $('dWhy').textContent='먹어도 되는지는 앱에서 정하지 않았어요';
+    $('dHow').innerHTML='<h2>알아두세요</h2><p style="color:var(--body)">말린 것과 가루는 100g이 아주 많은 양이에요. 실제 먹는 양으로 맞춰 보고, 처음 먹는 음식은 병원에 물어보세요.</p>';
+    $('dSrc').innerHTML=DBSRC;
+  } else {
+    dn=NUM[f[0]]||null;
+    $('dIcon').innerHTML=icon(f[5],f[6],84); $('dIcon').firstChild.style.top='72px';
+    $('dName').textContent=f[0]; $('dTitle').textContent=f[0]==='스타프루트'?'절대 드시지 마세요':LV[f[1]][1]; $('dWhy').textContent=f[2];
+    $('dHow').innerHTML=`<h2>${['no','na'].includes(f[1])?'알아두세요':'이렇게 드세요'}</h2><p style="color:var(--body)">${f[3]}</p>${f[1]==='no'?'':'<p style="color:var(--body);margin-top:10px">최근 피검사에서 칼륨이나 인이 높았다면 먹기 전에 병원에 확인하세요.</p>'}`;
+    $('dSrc').innerHTML=[...f[4]].map(k=>SRC[k]).join('<br>')+(dn?'<br>'+DBSRC:'')+(f[1]==='na'?'<br>등급 근거가 없어 앱에서 등급을 정하지 않았어요.':'<br>등급과 먹는 양은 이 자료를 참고해 앱에서 정한 거예요.');
+  }
+  dg=dn?dn[1]:0; drawNum();
+}
+const TIPS={당뇨:'저혈당이 오면 오렌지주스 대신 포도당 사탕이나 설탕물을 쓰세요. 식사가 바뀌면 당뇨약과 인슐린 용량을 병원에 물어보세요.',고혈압:'간장은 한 끼 1작은술만 쓰고 국물은 남기세요. 저염소금은 칼륨 때문에 피하세요.',부종:'물 양은 병원에서 정한 만큼만 드세요. 며칠 새 체중과 부기가 빠르게 늘면 바로 병원에 연락하세요.',빈혈:'신장 때문에 생긴 빈혈일 수 있어요. 철분제는 검사 없이 드시지 마세요.'};
+function drawMe(){
+  const kg=num(S.kg);
+  $('kgNote').textContent=(kg?`일반 기준 단백질은 하루 약 ${Math.round(kg*.8)}g이에요. `:'')+'부종이 있으면 기준 체중을 병원에 물어보세요.';
+  $('conds').innerHTML=Object.keys(TIPS).map(c=>`<button data-c="${c}" aria-pressed="${!!S.conds[c]}">${c}</button>`).join('');
+  $('tips').innerHTML=Object.keys(TIPS).filter(c=>S.conds[c]).map(c=>`<p><b>${c}</b> ${TIPS[c]}</p>`).join('');
+}
+const fill=()=>{ document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]); $('start').value=S.start; $('start').max=iso(now()) };
+const DRAW={today:drawToday,all:drawAll,find:drawFind,detail:drawDetail,me:drawMe}, HOME={all:'today',detail:'find'};
+let findY=0;
+function go(v,keep){
+  if(view==='find') findY=$('app').scrollTop;
+  const back=view==='detail'&&v==='find'; view=v;
+  Object.keys(DRAW).forEach(k=>$(k).hidden=k!==v); DRAW[v]();
+  $('app').classList.toggle('white',v==='find');
+  document.body.classList.toggle('night',v==='today'&&t===1);
+  document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===(HOME[v]||v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(!keep) $('app').scrollTop=back?findY:0;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(d.go){ if(d.go==='today') sel=today(); go(d.go) }
+  else if('back' in d) go(HOME[view]);
+  else if(d.d){ const all=view==='all'; sel=+d.d; go('today',!all); if(!all) document.querySelector(`#days [data-d="${sel}"]`)?.focus({preventScroll:true}) }
+  else if(d.tab){ tab=d.tab; drawFind(); document.querySelector(`[data-tab=${tab}]`).focus() }
+  else if(d.f){ food=d.f[0]==='d'?d.f:+d.f; go('detail') }
+  else if(b.id==='less'||b.id==='more10'){ dg=Math.max(10,Math.min(990,dg+(b.id==='less'?-10:10))); drawNum(); $(b.id).focus() }
+  else if(d.c){ S.conds[d.c]=!S.conds[d.c]; save(); drawMe(); document.querySelector(`[data-c="${d.c}"]`).focus() }
+  else if(b.id==='t0'||b.id==='t1'){ t=+b.id[1]; go('today',true) }
+  else if(b.id==='openAll') go('all');
+  else if(b.id==='swap'){ const i=mod(sel),k=i+'-'+t,cur=Number.isInteger(S.swap[k])?S.swap[k]:i,n=mod(cur+1); n===i?delete S.swap[k]:S.swap[k]=n; save(); drawToday() }
+  else if(b.id==='undo'){ delete S.swap[mod(sel)+'-'+t]; save(); drawToday(); $('swap').focus() }
+  else if(b.id==='wipe'){ if(b.dataset.sure){ S=fresh(); save(); fill(); drawMe(); sel=today(); delete b.dataset.sure; b.textContent='모두 지웠어요' } else { b.dataset.sure=1; b.textContent='한 번 더 누르면 모두 지워요' } }
+});
+$('q').addEventListener('input',drawFind);
+document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{ S[e.dataset.k]=e.value; save(); drawMe() }));
+$('start').addEventListener('change',e=>{ if(e.target.value&&e.target.value<=iso(now())){ S.start=e.target.value; save(); sel=today() } else e.target.value=S.start });
+let shown=iso(now());
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&iso(now())!==shown){ shown=iso(now()); sel=today(); go(view,true) } });
+fill(); go('today');
+}
+</script>
+</body>
+</html>
